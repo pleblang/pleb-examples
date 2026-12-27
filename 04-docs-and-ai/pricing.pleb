@@ -1,0 +1,26 @@
+# Clamp an item quantity to non-negative integers.
+func clamp_qty(qty: int) int {
+    if qty < 0 { return 0 }
+    return qty
+}
+
+# Add a flat shipping fee unless the order qualifies for free shipping.
+func total_with_shipping(subtotal: int, free_threshold: int, fee: int) int {
+    if subtotal >= free_threshold { return subtotal }
+    return subtotal + fee
+}
+
+law clamp_qty_nonneg(qty: int) {
+    clamp_qty(qty) >= 0
+}
+
+law free_shipping_waives_fee(subtotal: int, free_threshold: int, fee: int) {
+    if subtotal >= free_threshold { total_with_shipping(subtotal, free_threshold, fee) == subtotal } else { total_with_shipping(subtotal, free_threshold, fee) == subtotal + fee }
+}
+
+func test_pricing() err {
+    if clamp_qty(-3) != 0 { return error("expected 0") }
+    if total_with_shipping(4500, 5000, 700) != 5200 { return error("expected 5200") }
+    if total_with_shipping(6000, 5000, 700) != 6000 { return error("expected 6000") }
+    return noerr
+}

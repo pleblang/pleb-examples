@@ -1,0 +1,43 @@
+# Clamp x into the closed interval [lo, hi] (assumes lo <= hi).
+func clamp_range(x: int, lo: int, hi: int) int {
+    if x < lo { return lo }
+    if x > hi { return hi }
+    return x
+}
+
+# Return the larger of two integers.
+func max_int(a: int, b: int) int {
+    if a >= b { return a }
+    return b
+}
+
+law clamp_range_in_bounds {
+    for x: int, lo: int, hi: int: if lo <= hi { clamp_range(x, lo, hi) >= lo && clamp_range(x, lo, hi) <= hi } else { true }
+}
+proof {
+    case lo <= hi {
+        case x < lo { done }
+        case x >= lo {
+            case x > hi { done }
+            case x <= hi { done }
+        }
+    }
+    case lo > hi {
+        done
+    }
+}
+
+law max_int_commutes(a: int, b: int) {
+    max_int(a, b) == max_int(b, a)
+}
+
+law max_int_ge_left(a: int, b: int) {
+    max_int(a, b) >= a
+}
+
+func test_bounds() err {
+    if clamp_range(15, 0, 10) != 10 { return error("expected 10") }
+    if clamp_range(-3, 0, 10) != 0 { return error("expected 0") }
+    if max_int(4, 9) != 9 { return error("expected 9") }
+    return noerr
+}

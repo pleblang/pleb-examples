@@ -1,0 +1,78 @@
+import std/flag
+import std/io
+import std/net
+import std/os
+import std/str
+
+func status_for_path(path: str) int {
+    if path == "/health" { return 200 }
+    if path == "/" { return 200 }
+    return 404
+}
+
+law status_is_valid_http(path: str) {
+    status_for_path(path) == 200 || status_for_path(path) == 404
+}
+
+func build_response(code: int, body: str) str {
+    reason := if code == 200 { "OK" } else { "Not Found" }
+    crlf   := str::cr() + str::newline()
+    return "HTTP/1.1 " + code.to_str() + " " + reason + crlf +
+            "Content-Type: application/json" + crlf +
+            "Content-Length: " + body.len().to_str() + crlf +
+            "Connection: close" + crlf + crlf + body
+}
+
+func handle_once(listener: &net::TcpListener) err {
+    conn, ae := net::accept(listener)
+    if ae != noerr { return ae }
+    req, re := net::tcp_read(&conn, 1024)
+    if re != noerr {
+        ce := net::tcp_close(&mut conn)
+        if ce != noerr { return re }
+        return re
+    }
+    resp := build_response(200, "{\"ok\":true,\"bytes_read\":" + req.len().to_str() + "}")
+    written, we := net::tcp_write(&conn, resp.bytes())
+    ce := net::tcp_close(&mut conn)
+    if we != noerr {
+        if ce != noerr { return we }
+        return we
+    }
+    if written < 0 {
+        if ce != noerr { return ce }
+        return error("short write")
+    }
+    return ce
+}
+
+func main() err {
+    argv, ae := os::args()
+    if ae != noerr { return ae }
+    fs := flag::new("pleb-hello-http")
+    flag::define_int(&mut fs, "port", 8080, "TCP port to listen on")
+    flag::define_int(&mut fs, "max-requests", 0, "Stop after N requests (0 = serve forever)")
+    pe := flag::parse(&mut fs, argv)
+    if pe != noerr { return pe }
+
+    port    := flag::get_int(&fs, "port")
+    max_req := flag::get_int(&fs, "max-requests")
+
+    listener, le := net::listen_tcp("127.0.0.1", port.clone())
+    if le != noerr { return le }
+    io_err := io::print("listening on 127.0.0.1:" + port.to_str())
+    if io_err != noerr {
+        ce := net::close_listener(&mut listener)
+        if ce != noerr { return io_err }
+        return io_err
+    }
+
+    count := 0
+    for {
+        he := handle_once(&listener)
+        if he != noerr { break }
+        count = count + 1
+        if max_req > 0 && count >= max_req { break }
+    }
+    return net::close_listener(&mut listener)
+}

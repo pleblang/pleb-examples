@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LEAN_URL: https://github.com/leanprover/lean4/releases/download/v4.34.0/lean-4.34.0-linux.tar.zst
+  LEAN_SHA256: caaa98356098c85dc0fcbbd28e1ec66f39eb6551829972b752ff20e1286b646b
+
+jobs:
+  verify-examples:
+    name: verify-examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          repository: pleblang/pleb
+          path: .pleb-repo
+          persist-credentials: false
+
+      - name: Install latest Pleb compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/pleblang/pleb/main/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install pinned Lean 4.34.0
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 "$LEAN_URL" -o lean-4.34.0-linux.tar.zst
+          echo "$LEAN_SHA256  lean-4.34.0-linux.tar.zst" | sha256sum -c -
+          tar --zstd -xf lean-4.34.0-linux.tar.zst
+          echo "$RUNNER_TEMP/lean-4.34.0-linux/bin" >> "$GITHUB_PATH"
+
+      - name: Run all 6 example tracks + Lean 4.34.0 certificate replay
+        shell: bash
+        run: ./verify.sh .pleb-repo

@@ -1,0 +1,25 @@
+import std/io
+
+# Clamp negative integers up to zero while leaving non-negative values unchanged.
+func clamp_nonneg(x: int) int {
+    if x < 0 { return 0 }
+    return x
+}
+
+law clamp_nonneg_ge_zero(x: int) {
+    clamp_nonneg(x) >= 0
+}
+
+law clamp_nonneg_idempotent(x: int) {
+    clamp_nonneg(clamp_nonneg(x)) == clamp_nonneg(x)
+}
+
+func test_clamp_examples() err {
+    if clamp_nonneg(-5) != 0 { return error("expected 0 for -5") }
+    if clamp_nonneg(42) != 42 { return error("expected 42 for 42") }
+    return noerr
+}
+
+func main() err {
+    return io::print("clamp(-5)=" + clamp_nonneg(-5).to_str())
+}

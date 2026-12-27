@@ -1,0 +1,39 @@
+import std/io
+import std/sync
+
+func worker(jobs: channel<int>, results: channel<int>) err {
+    for {
+        item, re := jobs.recv()
+        if re != noerr { return noerr }
+        se := results.send(item.clone() * item)
+        if se != noerr { return se }
+    }
+}
+
+func main() err {
+    jobs    := sync::channel<int>(8)
+    results := sync::channel<int>(8)
+
+    w1 := sync::spawn(worker, jobs.clone(), results.clone())
+    w2 := sync::spawn(worker, jobs.clone(), results.clone())
+
+    for i := 1; i <= 6; i = i + 1 {
+        se := jobs.send(i.clone())
+        if se != noerr { return se }
+    }
+    ce := jobs.close()
+    if ce != noerr { return ce }
+
+    sum := 0
+    for i := 0; i < 6; i = i + 1 {
+        v, re := results.recv()
+        if re != noerr { return re }
+        sum = sum + v
+    }
+
+    j1 := w1.join()
+    if j1 != noerr { return j1 }
+    j2 := w2.join()
+    if j2 != noerr { return j2 }
+    return io::print("sum_of_squares=" + sum.to_str())
+}

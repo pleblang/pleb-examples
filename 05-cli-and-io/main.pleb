@@ -1,0 +1,51 @@
+import std/flag
+import std/io
+import std/json
+import std/os
+
+# Clamp an integer score into the closed range [0, 100].
+func clamp_score(value: int) int {
+    if value < 0 { return 0 }
+    if value > 100 { return 100 }
+    return value
+}
+
+func tier_label(score: int) str {
+    if score >= 80 { return "high" }
+    if score >= 50 { return "mid" }
+    return "low"
+}
+
+law clamp_score_in_bounds(value: int) {
+    clamp_score(value) >= 0 && clamp_score(value) <= 100
+}
+
+func test_cli_logic() err {
+    if clamp_score(120) != 100 { return error("expected 100") }
+    if clamp_score(-5) != 0 { return error("expected 0") }
+    if tier_label(85) != "high" { return error("expected high") }
+    if tier_label(50) != "mid" { return error("expected mid") }
+    if tier_label(10) != "low" { return error("expected low") }
+    return noerr
+}
+
+func main() err {
+    argv, ae := os::args()
+    if ae != noerr { return ae }
+    fs := flag::new("score-cli")
+    flag::define_str(&mut fs, "label", "default", "Item label")
+    flag::define_int(&mut fs, "value", 0, "Raw score value (0..100)")
+    pe := flag::parse(&mut fs, argv)
+    if pe != noerr { return pe }
+
+    label := flag::get_str(&fs, "label")
+    score := clamp_score(flag::get_int(&fs, "value"))
+    tier  := tier_label(score.clone())
+
+    raw := "{\"label\":\"" + label + "\",\"score\":" + score.to_str() + ",\"tier\":\"" + tier + "\"}"
+    doc, je := json::parse(raw)
+    if je != noerr { return je }
+    out, se := json::stringify(doc)
+    if se != noerr { return se }
+    return io::print(out)
+}

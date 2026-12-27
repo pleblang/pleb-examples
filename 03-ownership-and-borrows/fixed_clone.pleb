@@ -1,0 +1,7 @@
+import std/io
+
+func main() err {
+    msg := "hello"
+    copy := msg.clone()
+    return io::print(msg + " " + copy)
+}

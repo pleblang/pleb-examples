@@ -1,0 +1,22 @@
+import std/io
+
+# Divide a by b, returning an explicit err value when b is zero.
+func safe_div(a: int, b: int) (int, err) {
+    if b == 0 { return 0, error("division by zero") }
+    return a / b, noerr
+}
+
+func test_safe_div() err {
+    q, e1 := safe_div(42, 6)
+    if e1 != noerr { return e1 }
+    if q != 7 { return error("expected 7") }
+    ignored, e2 := safe_div(10, 0)
+    if e2 == noerr { return error("expected error for zero divisor, got " + ignored.to_str()) }
+    return noerr
+}
+
+func main() err {
+    q, e := safe_div(100, 4)
+    if e != noerr { return e }
+    return io::print("100 / 4 = " + q.to_str())
+}

@@ -1,0 +1,8 @@
+import std/io
+
+func main() err {
+    xs: list<int> = [1, 2, 3]
+    first := xs[0].clone()
+    xs.push(first)
+    return io::print(xs.len().to_str())
+}

@@ -1,0 +1,11 @@
+import std/io
+
+func first_len(xs: &list<int>) int {
+    return xs.len()
+}
+
+func main() err {
+    xs: list<int> = [1, 2, 3]
+    n := first_len(&xs)
+    return io::print(n.to_str())
+}

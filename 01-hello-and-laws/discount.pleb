@@ -1,0 +1,49 @@
+import std/io
+
+choice Tier {
+    standard,
+    member,
+    vip,
+}
+
+# Return the discount percentage for a customer tier.
+func tier_discount_pct(t: Tier) int {
+    return case t {
+        standard => 0,
+        member   => 10,
+        vip      => 25,
+    }
+}
+
+# Cap any custom discount percentage into [0, 50].
+func cap_pct(pct: int) int {
+    if pct < 0 { return 0 }
+    if pct > 50 { return 50 }
+    return pct
+}
+
+law cap_pct_in_bounds(pct: int) {
+    cap_pct(pct) >= 0 && cap_pct(pct) <= 50
+}
+
+law tier_discount_valid(t: Tier) {
+    tier_discount_pct(t) >= 0 && tier_discount_pct(t) <= 25
+}
+proof {
+    cases t {
+        case standard { done }
+        case member { done }
+        case vip { done }
+    }
+}
+
+func test_discount_cases() err {
+    if cap_pct(90) != 50 { return error("expected cap at 50") }
+    if tier_discount_pct(Tier.member) != 10 { return error("expected 10") }
+    if tier_discount_pct(Tier.vip) != 25 { return error("expected 25") }
+    return noerr
+}
+
+func main() err {
+    return io::print("vip_pct=" + tier_discount_pct(Tier.vip).to_str())
+}

@@ -1,0 +1,13 @@
+# Deliberately false law: negative numbers are NOT >= 0.
+# Pleb rejects this with E205 ("unproved goal").
+func identity(x: int) int {
+    return x
+}
+
+law identity_always_nonneg(x: int) {
+    identity(x) >= 0
+}
+
+proof {
+    done
+}
