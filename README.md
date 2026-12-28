@@ -8,13 +8,15 @@ Every example in this repository is checked, formatted, tested, and verified in 
 
 **Linux & macOS:**
 ```sh
-curl -fsSL https://raw.githubusercontent.com/pleblang/pleb/main/install.sh | sh
+curl -fsSL https://pleblang.org/install.sh | sh
 ```
 
 **Windows (PowerShell):**
 ```powershell
-irm https://raw.githubusercontent.com/pleblang/pleb/main/install.ps1 | iex
+irm https://pleblang.org/install.ps1 | iex
 ```
+
+Or try snippets directly in your browser at **https://play.pleblang.org**.
 
 ## Examples
 
@@ -35,10 +37,11 @@ irm https://raw.githubusercontent.com/pleblang/pleb/main/install.ps1 | iex
 
 ## Links
 
+- Interactive Playground: https://play.pleblang.org
+- Online Docs & `/pkg/`: https://pleblang.org/
+- Quickstart Guide: https://pleblang.org/docs/quickstart/
+- Laws & Proofs Guide: https://pleblang.org/docs/laws/
 - Compiler & docs source: https://github.com/pleblang/pleb
-- Online Docs & `/pkg/`: https://pleblang.github.io/pleb/
-- Quickstart Guide: https://pleblang.github.io/pleb/docs/quickstart/
-- Laws & Proofs Guide: https://pleblang.github.io/pleb/docs/laws/
 - Official MCP Server & Skill: https://github.com/pleblang/pleb-mcp
 - VS Code / Cursor Extension: https://github.com/pleblang/pleb-vscode
-- LLM Brief (`<= 1,500` tokens): https://pleblang.github.io/pleb/llm/lang-brief.md
+- LLM Brief (`<= 1,500` tokens): https://pleblang.org/llm/lang-brief.md
