@@ -51,7 +51,7 @@ echo "   [ok] pleb doc --format json & pleb init --ai --claude"
 
 echo "=== 05-cli-and-io ==="
 "$PLEB_BIN" test 05-cli-and-io/main.pleb
-"$PLEB_BIN" build -O2 05-cli-and-io/main.pleb -o /tmp/score-cli && /tmp/score-cli --label alpha --value 75 | grep -q '"tier":"mid"' && rm -f /tmp/score-cli
+"$PLEB_BIN" run 05-cli-and-io/main.pleb -- --label alpha --value 75 | grep -q '"tier":"mid"'
 echo "   [ok] CLI JSON output verified"
 
 echo "=== 06-channels-and-http ==="

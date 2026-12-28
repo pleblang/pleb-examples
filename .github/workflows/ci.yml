@@ -49,3 +49,16 @@ jobs:
       - name: Run all 6 example tracks + Lean 4.34.0 certificate replay
         shell: bash
         run: ./verify.sh .pleb-repo
+
+      - name: Build and smoke-test FROM scratch HTTP server container
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -f 06-channels-and-http/Dockerfile -t pleb-hello-http .
+          docker images pleb-hello-http --format "FROM scratch image size: {{.Size}}"
+          docker run -d --name pleb-http-smoke -p 18089:8080 pleb-hello-http --port 8080 --max-requests 1
+          sleep 1
+          body="$(curl -fsSL http://127.0.0.1:18089/health)"
+          echo "HTTP response: $body"
+          echo "$body" | grep -q '"ok":true'
+          docker rm -f pleb-http-smoke || true
