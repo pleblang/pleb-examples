@@ -33,7 +33,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL https://raw.githubusercontent.com/pleblang/pleb/main/install.sh | sh
+          curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/pleblang/pleb/main/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Install pinned Lean 4.34.0

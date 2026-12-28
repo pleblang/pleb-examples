@@ -9,7 +9,7 @@ RUN curl -fsSL https://raw.githubusercontent.com/pleblang/pleb/main/install.sh |
 
 WORKDIR /src
 COPY 06-channels-and-http/server.pleb ./server.pleb
-RUN pleb build -O2 server.pleb -o /out/server
+RUN mkdir -p /out && pleb build -O2 server.pleb -o /out/server
 
 FROM scratch
 COPY --from=builder /out/server /server

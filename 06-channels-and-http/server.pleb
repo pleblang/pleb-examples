@@ -58,9 +58,9 @@ func main() err {
     port    := flag::get_int(&fs, "port")
     max_req := flag::get_int(&fs, "max-requests")
 
-    listener, le := net::listen_tcp("127.0.0.1", port.clone())
+    listener, le := net::listen_tcp("0.0.0.0", port.clone())
     if le != noerr { return le }
-    io_err := io::print("listening on 127.0.0.1:" + port.to_str())
+    io_err := io::print("listening on 0.0.0.0:" + port.to_str())
     if io_err != noerr {
         ce := net::close_listener(&mut listener)
         if ce != noerr { return io_err }
