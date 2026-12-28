@@ -1,6 +1,6 @@
 # Pleb Examples
 
-Runnable, progressive examples for [Pleb](https://github.com/pleblang/pleb) — a self-hosted systems language with ownership and borrowing without GC (S1), test-like laws replayed in **Lean `4.34.0`** (S2), decidable checking (S3), and a total `err` channel (S4).
+Runnable, progressive examples for [Pleb](https://github.com/pleblang/pleb) — a self-hosted compiled systems language with ownership and borrowing without GC, test-like `law`s replayed in **Lean `4.34.0`**, decidable checking, and a single total `err` channel.
 
 Every example in this repository is checked, formatted, tested, and verified in CI against the latest published `pleb` release — including **real Lean `4.34.0` certificate replay** on `02-lean-replay/`.
 
@@ -39,6 +39,6 @@ irm https://raw.githubusercontent.com/pleblang/pleb/main/install.ps1 | iex
 - Online Docs & `/pkg/`: https://pleblang.github.io/pleb/
 - Quickstart Guide: https://pleblang.github.io/pleb/docs/quickstart/
 - Laws & Proofs Guide: https://pleblang.github.io/pleb/docs/laws/
-- Interactive Playground: https://github.com/pleblang/pleb-playground
 - Official MCP Server & Skill: https://github.com/pleblang/pleb-mcp
+- VS Code / Cursor Extension: https://github.com/pleblang/pleb-vscode
 - LLM Brief (`<= 1,500` tokens): https://pleblang.github.io/pleb/llm/lang-brief.md

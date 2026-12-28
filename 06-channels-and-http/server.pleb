@@ -1,3 +1,4 @@
+import std/bytes
 import std/flag
 import std/io
 import std/net
@@ -10,8 +11,22 @@ func status_for_path(path: str) int {
     return 404
 }
 
-law status_is_valid_http(path: str) {
-    status_for_path(path) == 200 || status_for_path(path) == 404
+func parse_request_path(raw: str) str {
+    lines := raw.split(str::newline())
+    if lines.len() == 0 { return "/" }
+    parts := lines[0].trim().split(" ")
+    if parts.len() < 2 { return "/" }
+    return parts[1].clone()
+}
+
+func test_router_paths() err {
+    if status_for_path(parse_request_path("GET /health HTTP/1.1")) != 200 {
+        return error("expected 200 for /health")
+    }
+    if status_for_path(parse_request_path("GET /missing HTTP/1.1")) != 404 {
+        return error("expected 404 for /missing")
+    }
+    return noerr
 }
 
 func build_response(code: int, body: str) str {
@@ -32,7 +47,13 @@ func handle_once(listener: &net::TcpListener) err {
         if ce != noerr { return re }
         return re
     }
-    resp := build_response(200, "{\"ok\":true,\"bytes_read\":" + req.len().to_str() + "}")
+    raw_text, te := bytes::to_str(req.clone())
+    path    := if te == noerr { parse_request_path(raw_text) } else { "/" }
+    status  := status_for_path(path)
+    ok_json := if status == 200 { "true" } else { "false" }
+    resp    := build_response(status.clone(),
+            "{\"ok\":" + ok_json + ",\"status\":" + status.to_str() +
+            ",\"bytes_read\":" + req.len().to_str() + "}")
     written, we := net::tcp_write(&conn, resp.bytes())
     ce := net::tcp_close(&mut conn)
     if we != noerr {
@@ -75,4 +96,8 @@ func main() err {
         if max_req > 0 && count >= max_req { break }
     }
     return net::close_listener(&mut listener)
+}
+
+law status_is_valid_http(path: str) {
+    status_for_path(path) == 200 || status_for_path(path) == 404
 }
