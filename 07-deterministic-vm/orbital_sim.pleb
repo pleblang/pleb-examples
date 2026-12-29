@@ -1,0 +1,147 @@
+# Deterministic 2D Orbital & Elastic Collision Simulation (`v0.9.2-rc`).
+# Run identically across native and `--vm`:
+#   pleb run --vm --seed 1337 07-deterministic-vm/orbital_sim.pleb
+#   pleb build --vm --seed 1337 07-deterministic-vm/orbital_sim.pleb -o /tmp/orbital-vm
+#   pleb test --vm --seed 1337 07-deterministic-vm/orbital_sim.pleb
+
+import std/io
+import std/math
+import std/math/rand
+
+struct Body {
+    name: str,
+    x:    float,
+    y:    float,
+    vx:   float,
+    vy:   float,
+    mass: float,
+}
+
+func safe_unit_x(vx: float, vy: float) float {
+    if !math::is_finite(vx.clone()) || !math::is_finite(vy.clone()) { return 1.0 }
+    d := math::hypot(vx.clone(), vy)
+    if !math::is_finite(d.clone()) || d <= 0.0 { return 1.0 }
+    r := vx / d
+    if !math::is_finite(r.clone()) { return 1.0 }
+    return math::clamp(r, -1.0, 1.0)
+}
+
+func safe_unit_y(vx: float, vy: float) float {
+    if !math::is_finite(vx.clone()) || !math::is_finite(vy.clone()) { return 0.0 }
+    d := math::hypot(vx, vy.clone())
+    if !math::is_finite(d.clone()) || d <= 0.0 { return 0.0 }
+    r := vy / d
+    if !math::is_finite(r.clone()) { return 0.0 }
+    return math::clamp(r, -1.0, 1.0)
+}
+
+func clamp_cell(pos: int, size: int) int {
+    if size <= 0 { return 0 }
+    if pos < 0 { return 0 }
+    if pos >= size { return size - 1 }
+    return pos
+}
+
+func simulate(steps: int, seed: int) map<str, float> {
+    rng := rand::new(seed)
+    j1, e1 := rand::intn(&mut rng, 100)
+    j2, e2 := rand::intn(&mut rng, 100)
+    d1 := if e1 == noerr { math::from_int(j1 - 50) * 0.0005 } else { 0.0 }
+    d2 := if e2 == noerr { math::from_int(j2 - 50) * 0.0005 } else { 0.0 }
+
+    bodies := [
+            Body{name: "sol", x: 0.0, y: 0.0, vx: 0.0, vy: 0.0, mass: 120.0},
+            Body{name: "terra", x: 1.0, y: 0.0, vx: d1, vy: 1.05, mass: 1.5},
+            Body{name: "luna", x: 0.0, y: 1.6, vx: -0.82, vy: d2, mass: 0.8},
+    ]
+    g_const := 0.01
+    soft    := 0.04
+    dt      := 0.01
+    n       := bodies.len()
+    for step := 0; step < steps; step = step + 1 {
+        invariant { step >= 0 && step <= steps && bodies.len() == n }
+        invariant { math::is_finite(bodies[1].x.clone()) && math::is_finite(bodies[1].y.clone()) }
+        for i := 0; i < n; i = i + 1 {
+            invariant { i >= 0 && i <= n }
+            ax := 0.0
+            ay := 0.0
+            bi := bodies[i.clone()].clone()
+            for j := 0; j < n; j = j + 1 {
+                invariant { j >= 0 && j <= n && math::is_finite(ax.clone()) && math::is_finite(ay.clone()) }
+                if i == j { continue }
+                bj := bodies[j.clone()].clone()
+                dx := bj.x - bi.x.clone()
+                dy := bj.y - bi.y.clone()
+                r2 := dx.clone() * dx.clone() + dy.clone() * dy.clone() + soft.clone()
+                r  := math::sqrt(r2.clone())
+                if r > 0.0 {
+                    inv_r3 := g_const.clone() * bj.mass / (r2 * r)
+                    ax = ax + dx * inv_r3.clone()
+                    ay = ay + dy * inv_r3
+                }
+            }
+            bodies[i.clone()].vx = bodies[i.clone()].vx.clone() + ax * dt.clone()
+            bodies[i.clone()].vy = bodies[i.clone()].vy.clone() + ay * dt.clone()
+        }
+        for i := 0; i < n; i = i + 1 {
+            invariant { i >= 0 && i <= n }
+            bodies[i.clone()].x = bodies[i.clone()].x.clone() + bodies[i.clone()].vx.clone() *
+                    dt.clone()
+            bodies[i.clone()].y = bodies[i.clone()].y.clone() + bodies[i.clone()].vy.clone() *
+                    dt.clone()
+        }
+    }
+    phase := math::atan2(bodies[1].y.clone(), bodies[1].x.clone())
+    trig  := math::sin(phase.clone()) * math::sin(phase.clone()) +
+            math::cos(phase.clone()) * math::cos(phase)
+    out: map<str, float>
+    out.put("terra_x", bodies[1].x.clone())
+    out.put("terra_y", bodies[1].y.clone())
+    out.put("trig_norm", trig)
+    return out
+}
+
+func fmt_fixed(v: float) str {
+    s := v.to_str()
+    if s.len() > 8 { return s.slice(0, 8) }
+    return s
+}
+
+func main() err {
+    stats := simulate(400, 1337)
+    tx    := stats.get("terra_x")
+    ty    := stats.get("terra_y")
+    tn    := stats.get("trig_norm")
+    sx    := if tx.is_some { fmt_fixed(tx.value) } else { "0.0" }
+    sy    := if ty.is_some { fmt_fixed(ty.value) } else { "0.0" }
+    st    := if tn.is_some { fmt_fixed(tn.value) } else { "0.0" }
+    return io::print("ORBITAL_DIGEST terra=(" + sx + "," + sy + ") trig=" + st)
+}
+
+# Tier 1: static Lean 4.34.0-replayed proof (PROVED).
+law clamp_cell_safe(pos: int, size: int) {
+    if size <= 0 {
+        clamp_cell(pos, size) == 0
+    } else {
+        if pos < 0 {
+            clamp_cell(pos, size) == 0
+        } else {
+            if pos >= size {
+                clamp_cell(pos, size) == size - 1
+            } else {
+                clamp_cell(pos, size) == pos
+            }
+        }
+    }
+}
+proof {
+    auto
+}
+
+# Tier 2: VM-enforced float unit-vector law across NaN, +/-Inf, -0.0, subnormals.
+check law safe_unit_bounded(vx: float, vy: float) {
+    math::is_finite(safe_unit_x(vx.clone(), vy.clone())) &&
+            math::is_finite(safe_unit_y(vx.clone(), vy.clone())) &&
+            math::abs(safe_unit_x(vx.clone(), vy.clone())) <= 1.0 &&
+            math::abs(safe_unit_y(vx, vy)) <= 1.0
+}

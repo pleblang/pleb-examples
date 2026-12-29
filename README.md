@@ -28,6 +28,7 @@ Or try snippets directly in your browser at **https://play.pleblang.org**.
 | [`04-docs-and-ai/`](04-docs-and-ai/) | `#` doc comments, `pleb doc --format json`, `--format json` diagnostics, and `pleb init --ai` agent workflow |
 | [`05-cli-and-io/`](05-cli-and-io/) | Small JSON summary CLI using `std/flag`, `std/encoding/json`, `std/io`, and `law`-verified core logic |
 | [`06-channels-and-http/`](06-channels-and-http/) | Typed worker pool over `std/sync` channels and a minimal HTTP/JSON server with a `FROM scratch` `Dockerfile` |
+| [`07-deterministic-vm/`](07-deterministic-vm/) | Deterministic IR VM (`--vm`), loop `invariant`s, float/map `check law`s (`ENFORCED`), and two-tier orbital & escrow demos |
 
 ## Run Everything Locally
 

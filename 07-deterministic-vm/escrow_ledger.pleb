@@ -1,0 +1,117 @@
+# Double-Entry Escrow Ledger contrasting Pleb's two-tier trust boundary:
+#   - Tier 1 (`law`): compile-time Lean 4.34.0-replayed `PROVED` state-machine laws.
+#   - Tier 2 (`check law` + loop `invariant`): VM-enforced conservation over
+#     `map<str, int>` account balances and `for`-loop batch settlements.
+
+import std/io
+
+func can_transition(from: int, to: int) bool {
+    if from == 0 { return to == 1 || to == 3 }
+    if from == 1 { return to == 2 || to == 3 }
+    return false
+}
+
+func calc_fee(amount: int, bps: int) int {
+    if amount <= 0 || bps <= 0 { return 0 }
+    if bps >= 10000 { return amount }
+    return (amount * bps) / 10000
+}
+
+func total_supply(accounts: &map<str, int>) int {
+    sum := 0
+    for k, v in accounts.clone() {
+        invariant { sum >= 0 }
+        sum = sum + v
+    }
+    return sum
+}
+
+func all_non_negative(accounts: &map<str, int>) bool {
+    ok := true
+    for k, v in accounts.clone() {
+        if v < 0 {
+            ok = false
+            break
+        }
+    }
+    return ok
+}
+
+func sanitize_ledger(raw: map<str, int>) map<str, int> {
+    clean: map<str, int>
+    for k, v in raw {
+        if v >= 0 { clean.put(k, v) } else { clean.put(k, 0) }
+    }
+    return clean
+}
+
+func settle_batch(initial: map<str, int>, transfers: list<(str, str, int)>) (map<str, int>, int) {
+    accounts := initial
+    supply   := total_supply(&accounts)
+    applied  := 0
+    for tx, idx in transfers {
+        invariant { idx >= 0 && applied >= 0 && applied <= idx }
+        invariant { total_supply(&accounts) == supply && all_non_negative(&accounts) }
+        src, dst, amt := tx
+        if amt <= 0 || src == dst { continue }
+        bal_opt := accounts.get(src.clone())
+        if !bal_opt.is_some { continue }
+        src_bal := if bal_opt.is_some { bal_opt.value } else { 0 }
+        if src_bal < amt { continue }
+        dst_opt := accounts.get(dst.clone())
+        dst_bal := if dst_opt.is_some { dst_opt.value } else { 0 }
+        accounts.put(src, src_bal - amt.clone())
+        accounts.put(dst, dst_bal + amt)
+        applied = applied + 1
+    }
+    return accounts, applied
+}
+
+func supply_conserved(raw_accounts: map<str, int>, transfers: list<(str, str, int)>) bool {
+    clean := sanitize_ledger(raw_accounts)
+    settled, applied := settle_batch(clean.clone(), transfers)
+    return applied >= 0 && total_supply(&settled) == total_supply(&clean)
+}
+
+func main() err {
+    accounts: map<str, int>
+    accounts.put("alice", 1000)
+    accounts.put("escrow", 0)
+    accounts.put("bob", 250)
+    final_led, applied := settle_batch(accounts, [
+            ("alice", "escrow", 400),
+            ("escrow", "bob", 380),
+            ("escrow", "alice", 20),
+            ("bob", "alice", 9999),
+            ])
+    return io::print("ESCROW_SETTLED applied=" + applied.to_str() + " total=" +
+            total_supply(&final_led).to_str())
+}
+
+# Tier 1: static Lean 4.34.0-replayed laws (PROVED).
+law terminal_states_final(to: int) {
+    !can_transition(2, to) && !can_transition(3, to)
+}
+proof {
+    auto
+}
+
+law fee_zero_and_cap(amount: int, bps: int) {
+    if amount <= 0 || bps <= 0 {
+        calc_fee(amount, bps) == 0
+    } else {
+        if bps >= 10000 {
+            calc_fee(amount, bps) == amount
+        } else {
+            true
+        }
+    }
+}
+proof {
+    auto
+}
+
+# Tier 2: VM-enforced conservation across arbitrary maps and transfer batches.
+check law batch_conserves_supply(raw_accounts: map<str, int>, transfers: list<(str, str, int)>) {
+    supply_conserved(raw_accounts, transfers)
+}
