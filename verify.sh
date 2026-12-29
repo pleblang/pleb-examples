@@ -59,5 +59,12 @@ echo "=== 06-channels-and-http ==="
 "$PLEB_BIN" test 06-channels-and-http/server.pleb
 echo "   [ok] worker_pool.pleb & server.pleb laws verified"
 
+echo "=== 07-deterministic-vm ==="
+"$PLEB_BIN" test --vm --seed 1337 07-deterministic-vm/orbital_sim.pleb | grep -q 'ENFORCED'
+"$PLEB_BIN" test --vm --seed 1337 07-deterministic-vm/escrow_ledger.pleb | grep -q 'ENFORCED'
+"$PLEB_BIN" run --vm --seed 1337 07-deterministic-vm/orbital_sim.pleb | grep -q 'ORBITAL_DIGEST'
+"$PLEB_BIN" run --vm 07-deterministic-vm/escrow_ledger.pleb | grep -q 'ESCROW_SETTLED applied=3 total=1250'
+echo "   [ok] deterministic VM orbital_sim & escrow_ledger verified"
+
 rm -f /tmp/pleb-broken.json /tmp/pleb-own.json /tmp/pleb-pricing.json /tmp/pleb-doc.json
 echo "=== ALL EXAMPLES GREEN ==="
